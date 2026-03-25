@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бонусная программа «Мили» — Аналитический дашборд</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700;7..72,800&family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c1017;
+  --surface: #131922;
+  --surface2: #1a2230;
+  --border: #243044;
+  --text: #d4dce8;
+  --text-dim: #7b8da4;
+  --text-bright: #eef2f7;
+  --blue: #4e9fff;
+  --blue-bg: rgba(78,159,255,.08);
+  --amber: #f0a830;
+  --amber-bg: rgba(240,168,48,.08);
+  --green: #34d399;
+  --green-bg: rgba(52,211,153,.08);
+  --red: #f87171;
+  --red-bg: rgba(248,113,113,.08);
+  --purple: #a78bfa;
+  --purple-bg: rgba(167,139,250,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;line-height:1.6}
+.container{max-width:1280px;margin:0 auto;padding:40px 32px}
+
+/* HEADER */
+.header{text-align:center;margin-bottom:48px}
+.header-meta{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:16px}
+.header-meta span{color:var(--blue)}
+h1{font-family:'Literata',serif;font-size:38px;font-weight:800;color:var(--text-bright);margin-bottom:10px}
+.header-sub{font-size:15px;color:var(--text-dim);max-width:640px;margin:0 auto 8px}
+.header-author{font-size:12px;color:var(--text-dim);opacity:.6;margin-top:12px}
+
+/* INSIGHT HERO */
+.insight-hero{
+  background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%);
+  border:1px solid var(--border);border-radius:16px;
+  padding:32px 36px;margin-bottom:32px;
+  display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start;
+}
+.insight-hero-left h2,.insight-hero h2{
+  font-family:'Literata',serif;font-size:22px;font-weight:700;
+  color:var(--text-bright);margin-bottom:16px;
+}
+.insight-item{padding:14px 18px;background:rgba(0,0,0,.2);border-radius:10px;margin-bottom:10px;border-left:3px solid var(--blue)}
+.insight-item.amber{border-left-color:var(--amber)}
+.insight-item.green{border-left-color:var(--green)}
+.insight-item.red{border-left-color:var(--red)}
+.insight-item.purple{border-left-color:var(--purple)}
+.insight-title{font-weight:600;font-size:14px;color:var(--text-bright);margin-bottom:4px}
+.insight-text{font-size:13px;color:var(--text-dim);line-height:1.6}
+.insight-text b{color:var(--text);font-weight:600}
+
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kpi{background:rgba(0,0,0,.25);border-radius:10px;padding:16px 18px;border-left:3px solid var(--border)}
+.kpi-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:6px}
+.kpi-value{font-family:'IBM Plex Mono',monospace;font-size:22px;font-weight:600;color:var(--text-bright)}
+.kpi-note{font-size:11px;color:var(--text-dim);margin-top:3px}
+.kpi.blue{border-left-color:var(--blue)}.kpi.blue .kpi-value{color:var(--blue)}
+.kpi.amber{border-left-color:var(--amber)}.kpi.amber .kpi-value{color:var(--amber)}
+.kpi.green{border-left-color:var(--green)}.kpi.green .kpi-value{color:var(--green)}
+.kpi.purple{border-left-color:var(--purple)}.kpi.purple .kpi-value{color:var(--purple)}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:28px;border-bottom:1px solid var(--border);padding-bottom:0}
+.tab{padding:12px 22px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-dim);background:0 0;border:none;border-bottom:2px solid transparent;transition:all .2s;position:relative;bottom:-1px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* CARDS */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:24px}
+.card h3{font-size:15px;font-weight:600;color:var(--text-bright);margin-bottom:4px}
+.card .desc{font-size:12px;color:var(--text-dim);margin-bottom:18px}
+.full-width{grid-column:1/-1}
+
+/* TABLE */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{border-bottom:2px solid var(--border)}
+th{padding:12px 10px;text-align:right;color:var(--text-dim);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+th:nth-child(1),th:nth-child(2),th:nth-child(3){text-align:left}
+td{padding:11px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.04)}
+td:nth-child(1),td:nth-child(2),td:nth-child(3){text-align:left}
+tr:hover{background:rgba(78,159,255,.03)}
+.tag{display:inline-block;padding:3px 10px;border-radius:10px;font-size:11px;font-weight:600}
+.tag-dist{background:var(--blue-bg);color:var(--blue)}
+.tag-freq{background:var(--amber-bg);color:var(--amber)}
+.mono{font-family:'IBM Plex Mono',monospace;font-size:12px}
+
+/* STATS */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(0,0,0,.2);border-radius:8px;margin-bottom:8px}
+.stat-row .label{color:var(--text-dim);font-size:13px}
+.stat-row .val{font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:14px}
+
+/* COMPARE */
+.compare-row{display:grid;grid-template-columns:1fr auto 1fr;gap:0;align-items:center;margin-bottom:14px}
+.compare-cell{padding:16px;background:rgba(0,0,0,.2);border-radius:10px;text-align:center}
+.compare-cell .big{font-family:'IBM Plex Mono',monospace;font-size:28px;font-weight:600}
+.compare-cell .lbl{font-size:11px;color:var(--text-dim);margin-top:4px}
+.compare-arrow{font-size:12px;font-weight:700;padding:0 16px;color:var(--blue);font-family:'IBM Plex Mono',monospace}
+
+/* REC */
+.rec-item{padding:16px 18px;background:rgba(0,0,0,.2);border-radius:10px;margin-bottom:10px;border-left:3px solid var(--border)}
+.rec-item .rec-title{font-weight:600;color:var(--text-bright);margin-bottom:4px;font-size:14px}
+.rec-item p{font-size:13px;color:var(--text-dim);line-height:1.6}
+.rec-item.actionable{border-left-color:var(--green)}
+.rec-item.warning{border-left-color:var(--amber)}
+.rec-item.info{border-left-color:var(--blue)}
+
+@media(max-width:900px){
+  .grid-2{grid-template-columns:1fr}
+  .insight-hero{grid-template-columns:1fr}
+  .container{padding:20px 16px}
+  h1{font-size:26px}
+  .kpi-value{font-size:18px}
+  .compare-cell .big{font-size:22px}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-meta"><span>Аналитический дашборд</span> · демо-база PostgresPro · данные за два года полётов</div>
+  <h1>Бонусная программа «Мили»</h1>
+  <p class="header-sub">Анализ 20 самых активных пассажиров из 11,7 млн — два критерия отбора: суммарная дистанция перелётов и их количество</p>
+  <div class="header-author">Автор: Оберюхтин Даниил Денисович</div>
+</div>
+
+<!-- КЛЮЧЕВЫЕ НАХОДКИ — СРАЗУ НА ПЕРВОМ ЭКРАНЕ -->
+<div class="insight-hero">
+  <div class="insight-hero-left">
+    <h2>Ключевые находки</h2>
+
+    <div class="insight-item">
+      <div class="insight-title">Тихоокеанский кластер</div>
+      <div class="insight-text">7 из 10 «дальних» летают <b>одним и тем же кольцевым маршрутом</b> через Окленд, Ванкувер, Лас-Вегас, Лос-Анджелес и Катманду. Их суммарная дистанция одинакова — 70 650 км. Это не 7 разных лидеров, а 7 пассажиров одного направления.</div>
+    </div>
+
+    <div class="insight-item amber">
+      <div class="insight-title">Перекос бонусов в 4 раза</div>
+      <div class="insight-text">«Дальние» получают в среднем <b>28 бонусов на 1 000 ₽ расходов</b>, «частые» — <b>12 бонусов на 1 000 ₽</b>. Программа в 2–3 раза выгоднее для тех, кто летает далеко, а не часто.</div>
+    </div>
+
+    <div class="insight-item green">
+      <div class="insight-title">81% перелётов — в эконом-классе</div>
+      <div class="insight-text">Из 269 перелётов ТОП-20 пассажиров 217 совершены в эконом-классе. Возможность для компании: предлагать повышение класса обслуживания за бонусные мили.</div>
+    </div>
+
+    <div class="insight-item purple">
+      <div class="insight-title">Стоимость программы: 2,3% от выручки</div>
+      <div class="insight-text">109 130 бонусов на 20 пассажиров при их совокупных расходах 4,78 млн ₽. Затраты на бонусную программу — <b>2,28%</b> от того, что эти пассажиры заплатили за билеты.</div>
+    </div>
+  </div>
+
+  <div>
+    <h2 style="font-family:'Literata',serif;font-size:22px;font-weight:700;color:var(--text-bright);margin-bottom:16px;">Цифры программы</h2>
+    <div class="kpi-grid">
+      <div class="kpi blue">
+        <div class="kpi-label">Участников</div>
+        <div class="kpi-value">20</div>
+        <div class="kpi-note">10 по дистанции + 10 по частоте, совпадений нет</div>
+      </div>
+      <div class="kpi amber">
+        <div class="kpi-label">Бонусов к начислению</div>
+        <div class="kpi-value" id="kpi-bonus"></div>
+        <div class="kpi-note">«дальние»: 90 030 · «частые»: 19 100</div>
+      </div>
+      <div class="kpi green">
+        <div class="kpi-label">Средняя отдача</div>
+        <div class="kpi-value" id="kpi-effic"></div>
+        <div class="kpi-note">бонусов на каждые 1 000 ₽ расходов пассажира</div>
+      </div>
+      <div class="kpi purple">
+        <div class="kpi-label">Расходы ТОП-20 на перелёты</div>
+        <div class="kpi-value" id="kpi-spent"></div>
+        <div class="kpi-note">совокупные затраты пассажиров на билеты</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" id="tabBar">
+  <div class="tab active" data-tab="categories">Две категории</div>
+  <div class="tab" data-tab="efficiency">Отдача бонусов</div>
+  <div class="tab" data-tab="routes">Маршруты</div>
+  <div class="tab" data-tab="table">Полная таблица</div>
+  <div class="tab" data-tab="budget">Бюджет и рекомендации</div>
+</div>
+
+<!-- TAB: CATEGORIES -->
+<div class="tab-content active" id="tab-categories">
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="color:var(--blue)">«Дальше всех» — ТОП-10 по суммарной дистанции</h3>
+      <div class="desc">Бонус = часы в пути × 100. Дистанция и часы полёта тесно связаны: чем длиннее маршрут, тем больше часов и, соответственно, больше бонусов.</div>
+      <canvas id="cDist"></canvas>
+    </div>
+    <div class="card">
+      <h3 style="color:var(--amber)">«Чаще всех» — ТОП-10 по числу перелётов</h3>
+      <div class="desc">Бонус = количество перелётов × 100. Каждый совершённый рейс приносит 100 бонусов.</div>
+      <canvas id="cFreq"></canvas>
+    </div>
+    <div class="card">
+      <h3>Средний пассажир vs ТОП-10</h3>
+      <div class="desc">Сравнение ТОП-10 по дистанции со средним пассажиром базы (11,7 млн человек)</div>
+      <div class="compare-row">
+        <div class="compare-cell"><div class="big" style="color:var(--text-dim)">969 км</div><div class="lbl">Средняя дистанция рейса — все пассажиры</div></div>
+        <div class="compare-arrow">×9,5</div>
+        <div class="compare-cell"><div class="big" style="color:var(--blue)">9 193 км</div><div class="lbl">Средняя дистанция рейса — ТОП-10 по дистанции</div></div>
+      </div>
+      <div class="compare-row">
+        <div class="compare-cell"><div class="big" style="color:var(--text-dim)">2,2</div><div class="lbl">Среднее число перелётов — все пассажиры</div></div>
+        <div class="compare-arrow">×3,5</div>
+        <div class="compare-cell"><div class="big" style="color:var(--blue)">7,8</div><div class="lbl">Среднее число перелётов — ТОП-10 по дистанции</div></div>
+      </div>
+      <div style="margin-top:14px;padding:14px 16px;background:var(--blue-bg);border-radius:8px;font-size:13px;color:var(--text-dim);line-height:1.6;">
+        ТОП-пассажиры выбирают <b style="color:var(--text)">маршруты в 9,5 раз длиннее</b> и совершают <b style="color:var(--text)">в 3,5 раза больше перелётов</b>, чем средний пассажир. Это подтверждает, что две категории программы нацелены на принципиально иную модель поведения.
+      </div>
+    </div>
+    <div class="card">
+      <h3>Классы обслуживания ТОП-20</h3>
+      <div class="desc">Распределение 269 перелётов по классам — подавляющее большинство в эконом-классе</div>
+      <div id="fareText"></div>
+      <canvas id="cFare" style="max-height:260px;margin-top:16px;"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: EFFICIENCY -->
+<div class="tab-content" id="tab-efficiency">
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="color:var(--green)">Отдача: бонусов на 1 000 ₽ расходов</h3>
+      <div class="desc">Главная метрика справедливости программы — сколько бонусов получает пассажир за каждую потраченную тысячу рублей. Синие столбцы — «дальние», оранжевые — «частые».</div>
+      <canvas id="cEffic"></canvas>
+    </div>
+    <div class="card">
+      <h3>Расходы пассажира vs отдача бонусов</h3>
+      <div class="desc">По горизонтали — сколько потратил пассажир (тыс. ₽), по вертикали — сколько бонусов на 1 000 ₽ он получит. Две группы чётко разделены: «дальние» получают кратно больше за каждый вложенный рубль.</div>
+      <canvas id="cScatter" style="max-height:420px;"></canvas>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px;">
+    <h3>Вывод по отдаче</h3>
+    <div style="padding:4px 0;font-size:14px;color:var(--text-dim);line-height:1.7;">
+      При текущих формулах «дальние» пассажиры получают <b style="color:var(--blue)">22–34 бонуса на 1 000 ₽</b>, а «частые» — <b style="color:var(--amber)">7–17 бонусов на 1 000 ₽</b>.
+      Разница в 2–3 раза означает, что программа существенно выгоднее для тех, кто летает длинными маршрутами. Если цель — мотивировать обе группы одинаково, множитель для «частых» нужно скорректировать вверх.
+    </div>
+  </div>
+</div>
+
+<!-- TAB: ROUTES -->
+<div class="tab-content" id="tab-routes">
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="color:var(--green)">Популярные маршруты ТОП-пассажиров</h3>
+      <div class="desc">Маршруты, которыми чаще всего летают участники обоих ТОП-10. Обратные направления объединены.</div>
+      <canvas id="cRoutes"></canvas>
+    </div>
+    <div class="card">
+      <h3>Географический анализ</h3>
+      <div class="desc">Два выраженных паттерна в маршрутах ТОП-пассажиров</div>
+
+      <div class="rec-item info">
+        <div class="rec-title">✈️ Тихоокеанский коридор — «дальние» пассажиры</div>
+        <p>Кольцевой маршрут <b style="color:var(--text)">Окленд ↔ Ванкувер ↔ Лас-Вегас ↔ Лос-Анджелес ↔ Катманду</b> с 4 пересадками. Суммарная дистанция одного «кольца» — около 8 830 км. 7 из 10 дальних пассажиров летали этот маршрут ровно 8 раз — отсюда одинаковая дистанция 70 650 км у семерых.</p>
+      </div>
+
+      <div class="rec-item info" style="border-left-color:var(--amber);">
+        <div class="rec-title">🇨🇳 Китайские внутренние рейсы — «частые» пассажиры</div>
+        <p>Короткие маршруты: <b style="color:var(--text)">Шанхай ↔ Пекин</b> (1 100 км) и <b style="color:var(--text)">Чунцин ↔ Чэнду</b> (222 км). Высокая частота (17–22 рейса за два года), но малая дистанция каждого перелёта.</p>
+      </div>
+
+      <div class="rec-item actionable">
+        <div class="rec-title">Что это значит для программы</div>
+        <p>Два кластера не пересекаются. «Дальние» — трансконтинентальные путешественники. «Частые» — пассажиры внутренних деловых рейсов. Программа поощряет <b style="color:var(--text)">принципиально разные типы лояльности</b>, что подтверждает правильность двух отдельных категорий.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: TABLE -->
+<div class="tab-content" id="tab-table">
+  <div class="card table-wrap">
+    <h3 style="margin-bottom:4px;">Полная таблица ТОП-20 пассажиров</h3>
+    <div class="desc">Отсортировано по категориям, внутри — по позиции. Позиции 3–9 в категории «Дальше» выделены бледнее — у них одинаковая дистанция (один маршрут).</div>
+    <table>
+      <thead><tr>
+        <th style="width:40px">#</th><th>Категория</th><th>Пассажир</th>
+        <th>Рейсов</th><th>Дистанция (км)</th><th>Часы</th>
+        <th>Потрачено (₽)</th><th>Бонусов</th><th>Бон/1000₽</th>
+      </tr></thead>
+      <tbody id="tBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TAB: BUDGET -->
+<div class="tab-content" id="tab-budget">
+  <div class="grid-2">
+    <div class="card">
+      <h3 style="margin-bottom:16px;">Бюджет программы (20 пассажиров)</h3>
+      <div id="budgetPilot"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-bottom:16px;">Оценка масштабирования</h3>
+      <div id="budgetScale"></div>
+      <div style="margin-top:12px;padding:12px 16px;background:var(--amber-bg);border-radius:8px;font-size:12px;color:var(--amber);line-height:1.6;">
+        ⚠️ Числа выше — теоретический максимум, если каждому из 11,7 млн пассажиров начислять бонусы по тем же формулам. В реальности средний пассажир летает 2,2 раза (против 8–22 у ТОП-20), поэтому фактический бюджет будет на порядки ниже.
+      </div>
+    </div>
+  </div>
+
+  <div class="card full-width" style="margin-top:20px;">
+    <h3 style="margin-bottom:16px;">Рекомендации</h3>
+    <div id="recItems"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// ДАННЫЕ
+// ═══════════════════════════════════════════════════════════
+const DISTANCE = [
+  {rank:1,name:"Philip O'Brien",flights:8,distance:75945,hours:97.6,spent:292750,bonus:9760,effic:33.34},
+  {rank:2,name:"Elsa Sotelo",flights:6,distance:71040,hours:88.8,spent:327275,bonus:8880,effic:27.13},
+  {rank:3,name:"Chudamani Yogi",flights:8,distance:70650,hours:89.0,spent:398250,bonus:8900,effic:22.35},
+  {rank:4,name:"Gomati Saradar",flights:8,distance:70650,hours:89.8,spent:270500,bonus:8980,effic:33.20},
+  {rank:5,name:"Dale Boucher",flights:8,distance:70650,hours:88.9,spent:267500,bonus:8890,effic:33.23},
+  {rank:6,name:"Nara Sharma",flights:8,distance:70650,hours:89.8,spent:267500,bonus:8980,effic:33.57},
+  {rank:7,name:"Wendy Wilson",flights:8,distance:70650,hours:88.9,spent:358750,bonus:8890,effic:24.78},
+  {rank:8,name:"Tenzing Giri",flights:8,distance:70650,hours:89.0,spent:311250,bonus:8900,effic:28.59},
+  {rank:9,name:"Robert Day",flights:8,distance:70650,hours:88.9,spent:365975,bonus:8890,effic:24.29},
+  {rank:10,name:"Charles Jones",flights:8,distance:70246,hours:89.6,spent:316775,bonus:8960,effic:28.29},
+];
+const FREQUENCY = [
+  {rank:1,name:"Lei Luo",flights:22,distance:29745,hours:47.7,spent:185750,bonus:2200,effic:11.84},
+  {rank:2,name:"Xiaoping Chen",flights:22,distance:40786,hours:61.3,spent:188600,bonus:2200,effic:11.66},
+  {rank:3,name:"Jin Tang",flights:20,distance:23921,hours:40.0,spent:120900,bonus:2000,effic:16.54},
+  {rank:4,name:"Lixin Ma",flights:19,distance:27614,hours:43.9,spent:159750,bonus:1900,effic:11.89},
+  {rank:5,name:"Ying Han",flights:19,distance:25270,hours:40.0,spent:128100,bonus:1900,effic:14.83},
+  {rank:6,name:"Bruce Carlson",flights:18,distance:42104,hours:60.9,spent:199375,bonus:1800,effic:9.03},
+  {rank:7,name:"Huiying Liu",flights:18,distance:19124,hours:32.7,spent:106650,bonus:1800,effic:16.88},
+  {rank:8,name:"Chunxia Zhou",flights:18,distance:24816,hours:39.7,spent:140200,bonus:1800,effic:12.84},
+  {rank:9,name:"Jian Xu",flights:18,distance:24077,hours:40.5,spent:132425,bonus:1800,effic:13.59},
+  {rank:10,name:"Gloria Jones",flights:17,distance:47621,hours:67.1,spent:245000,bonus:1700,effic:6.94},
+];
+const FARE = [
+  {cls:"Эконом",segs:217,avgPrice:14802,total:3212000},
+  {cls:"Бизнес",segs:33,avgPrice:33864,total:1117500},
+  {cls:"Комфорт",segs:19,avgPrice:16130,total:306475},
+];
+const BUDGET = {
+  totalPassengers:11701534,totalFlights:26266569,
+  totalHours:47649639,budgetPerFlight:2626656900,budgetPerHour:4764963920,
+};
+const ROUTES_RAW = [
+  {cities:"Окленд ↔ Лас-Вегас",count:14,dist:10866},
+  {cities:"Окленд ↔ Ванкувер",count:14,dist:11361},
+  {cities:"Лос-Анджелес ↔ Катманду",count:14,dist:12718},
+  {cities:"Лос-Анджелес ↔ Лас-Вегас",count:14,dist:380},
+  {cities:"Шанхай ↔ Пекин",count:6,dist:1100},
+  {cities:"Чунцин ↔ Чэнду",count:6,dist:222},
+];
+
+// УТИЛИТЫ
+const fmt=n=>n?.toLocaleString('ru-RU')??'—';
+const fmtM=n=>fmt(n)+' ₽';
+const sn=n=>{const p=n.split(' ');return p.length>1?p[0]+' '+p[1][0]+'.':n};
+const all=[...DISTANCE.map(d=>({...d,cat:'d'})),...FREQUENCY.map(d=>({...d,cat:'f'}))];
+const totalBonus=all.reduce((s,p)=>s+p.bonus,0);
+const totalSpent=all.reduce((s,p)=>s+p.spent,0);
+const avgEff=(all.reduce((s,p)=>s+p.effic,0)/all.length).toFixed(1);
+
+// KPI
+document.getElementById('kpi-bonus').textContent=fmt(totalBonus);
+document.getElementById('kpi-effic').textContent=avgEff;
+document.getElementById('kpi-spent').textContent=fmtM(totalSpent);
+
+// ТАБЫ
+document.querySelectorAll('.tab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ГРАФИКИ
+Chart.defaults.color='#7b8da4';
+Chart.defaults.borderColor='#243044';
+Chart.defaults.font.family="'Outfit',sans-serif";
+
+// Дистанция (часы на оси X, чтобы связь с бонусами была прямой)
+new Chart(document.getElementById('cDist'),{
+  type:'bar',
+  data:{
+    labels:DISTANCE.map(d=>sn(d.name)),
+    datasets:[{
+      label:'Часы в пути',
+      data:DISTANCE.map(d=>d.hours),
+      backgroundColor:DISTANCE.map((_,i)=>i>=2&&i<=8?'rgba(78,159,255,.4)':'rgba(78,159,255,.7)'),
+      borderColor:'rgba(78,159,255,.8)',borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+' ч → '+fmt(Math.round(c.raw*100))+' бонусов'}}
+    },
+    scales:{
+      x:{grid:{color:'#243044'},title:{display:true,text:'часы в пути (×100 = бонусы)',color:'#7b8da4',font:{size:11}}},
+      y:{grid:{display:false}}
+    }
+  }
+});
+
+// Частота
+new Chart(document.getElementById('cFreq'),{
+  type:'bar',
+  data:{
+    labels:FREQUENCY.map(d=>sn(d.name)),
+    datasets:[{
+      data:FREQUENCY.map(d=>d.flights),
+      backgroundColor:'rgba(240,168,48,.65)',
+      borderColor:'rgba(240,168,48,.8)',borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+' перелётов → '+fmt(c.raw*100)+' бонусов'}}
+    },
+    scales:{
+      x:{grid:{color:'#243044'},title:{display:true,text:'количество перелётов (×100 = бонусы)',color:'#7b8da4',font:{size:11}}},
+      y:{grid:{display:false}}
+    }
+  }
+});
+
+// Классы обслуживания
+const fareColors={'Эконом':'var(--blue)','Бизнес':'var(--amber)','Комфорт':'var(--green)'};
+document.getElementById('fareText').innerHTML=FARE.map(f=>{
+  const pct=(f.segs/269*100).toFixed(0);
+  return`<div class="stat-row" style="border-left:3px solid ${fareColors[f.cls]}">
+    <span class="label">${f.cls} — ${f.segs} перелётов (${pct}%)</span>
+    <span class="val" style="color:${fareColors[f.cls]}">${fmt(f.avgPrice)} ₽ средняя цена</span>
+  </div>`;
+}).join('');
+
+new Chart(document.getElementById('cFare'),{
+  type:'doughnut',
+  data:{
+    labels:FARE.map(f=>f.cls+' ('+f.segs+')'),
+    datasets:[{
+      data:FARE.map(f=>f.segs),
+      backgroundColor:['rgba(78,159,255,.6)','rgba(240,168,48,.6)','rgba(52,211,153,.6)'],
+      borderWidth:0,
+    }]
+  },
+  options:{
+    responsive:true,cutout:'65%',
+    plugins:{legend:{position:'bottom',labels:{color:'#7b8da4',font:{size:11}}}}
+  }
+});
+
+// Эффективность (отдача)
+const aE=[...all].sort((a,b)=>b.effic-a.effic);
+new Chart(document.getElementById('cEffic'),{
+  type:'bar',
+  data:{
+    labels:aE.map(d=>sn(d.name)),
+    datasets:[{
+      data:aE.map(d=>d.effic),
+      backgroundColor:aE.map(d=>d.cat==='d'?'rgba(78,159,255,.55)':'rgba(240,168,48,.55)'),
+      borderColor:aE.map(d=>d.cat==='d'?'rgba(78,159,255,.8)':'rgba(240,168,48,.8)'),
+      borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.raw+' бонусов на 1 000 ₽'}}
+    },
+    scales:{
+      x:{grid:{display:false},ticks:{maxRotation:45,font:{size:10}}},
+      y:{grid:{color:'#243044'},title:{display:true,text:'бонусов на 1 000 ₽',color:'#7b8da4'}}
+    }
+  }
+});
+
+// Скаттер — эффективность на оси Y
+new Chart(document.getElementById('cScatter'),{
+  type:'scatter',
+  data:{
+    datasets:[
+      {
+        label:'Дальше всех',
+        data:DISTANCE.map(d=>({x:d.spent/1000,y:d.effic,name:sn(d.name)})),
+        backgroundColor:'rgba(78,159,255,.7)',borderColor:'#4e9fff',
+        pointRadius:8,pointHoverRadius:11,
+      },
+      {
+        label:'Чаще всех',
+        data:FREQUENCY.map(d=>({x:d.spent/1000,y:d.effic,name:sn(d.name)})),
+        backgroundColor:'rgba(240,168,48,.7)',borderColor:'#f0a830',
+        pointRadius:8,pointHoverRadius:11,
+      }
+    ]
+  },
+  options:{
+    responsive:true,
+    plugins:{
+      tooltip:{callbacks:{
+        label:c=>`${c.raw.name}: ${fmt(c.raw.x*1000)} ₽ → ${c.raw.y} бон/1000₽`
+      }}
+    },
+    scales:{
+      x:{title:{display:true,text:'Расходы пассажира (тыс. ₽)',color:'#7b8da4'},grid:{color:'#243044'},min:80},
+      y:{title:{display:true,text:'Бонусов на 1 000 ₽ расходов',color:'#7b8da4'},grid:{color:'#243044'},min:0}
+    }
+  }
+});
+
+// Маршруты
+new Chart(document.getElementById('cRoutes'),{
+  type:'bar',
+  data:{
+    labels:ROUTES_RAW.map(r=>r.cities),
+    datasets:[{
+      data:ROUTES_RAW.map(r=>r.count),
+      backgroundColor:ROUTES_RAW.map((_,i)=>i<4?'rgba(78,159,255,.5)':'rgba(240,168,48,.5)'),
+      borderColor:ROUTES_RAW.map((_,i)=>i<4?'rgba(78,159,255,.8)':'rgba(240,168,48,.8)'),
+      borderWidth:1,borderRadius:4,
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:'#243044'},title:{display:true,text:'количество рейсов (туда + обратно)',color:'#7b8da4'}},
+      y:{grid:{display:false},ticks:{font:{size:11}}}
+    }
+  }
+});
+
+// Таблица
+const tbody=document.getElementById('tBody');
+all.forEach(p=>{
+  const d=p.cat==='d';
+  const dim=d&&p.rank>=3&&p.rank<=9?' style="opacity:.65"':'';
+  tbody.innerHTML+=`<tr${dim}>
+    <td>${p.rank}</td>
+    <td><span class="tag ${d?'tag-dist':'tag-freq'}">${d?'Дальше':'Чаще'}</span></td>
+    <td style="font-weight:600">${p.name}</td>
+    <td>${p.flights}</td>
+    <td class="mono">${fmt(p.distance)}</td>
+    <td>${p.hours}</td>
+    <td class="mono">${fmtM(p.spent)}</td>
+    <td class="mono" style="font-weight:600;color:${d?'var(--blue)':'var(--amber)'}">${fmt(p.bonus)}</td>
+    <td style="color:var(--green);font-weight:600">${p.effic}</td>
+  </tr>`;
+});
+
+// Бюджет — программа
+const dB=DISTANCE.reduce((s,p)=>s+p.bonus,0);
+const fB=FREQUENCY.reduce((s,p)=>s+p.bonus,0);
+document.getElementById('budgetPilot').innerHTML=[
+  {l:'Бонусов «Дальше всех»',v:fmt(dB),c:'var(--blue)',b:'var(--blue)'},
+  {l:'Бонусов «Чаще всех»',v:fmt(fB),c:'var(--amber)',b:'var(--amber)'},
+  {l:'Итого бонусов',v:fmt(totalBonus),c:'var(--green)',b:'var(--green)'},
+  {l:'Расходы ТОП-20 на перелёты',v:fmtM(totalSpent),c:'var(--text)',b:'var(--border)'},
+  {l:'Доля бонусов от расходов',v:(totalBonus/totalSpent*100).toFixed(2)+'%',c:'var(--purple)',b:'var(--purple)'},
+].map(b=>`<div class="stat-row" style="border-left:3px solid ${b.b}">
+  <span class="label">${b.l}</span><span class="val" style="color:${b.c}">${b.v}</span>
+</div>`).join('');
+
+// Бюджет — масштабирование
+document.getElementById('budgetScale').innerHTML=[
+  {l:'Всего пассажиров в базе',v:fmt(BUDGET.totalPassengers),c:'var(--text)',b:'var(--border)'},
+  {l:'Всего перелётов за 2 года',v:fmt(BUDGET.totalFlights),c:'var(--text)',b:'var(--border)'},
+  {l:'Всего часов полёта',v:fmt(BUDGET.totalHours),c:'var(--text)',b:'var(--border)'},
+  {l:'Если 100 бонусов за перелёт (всем)',v:fmt(BUDGET.budgetPerFlight),c:'var(--amber)',b:'var(--amber)'},
+  {l:'Если 100 бонусов за час (всем)',v:fmt(BUDGET.budgetPerHour),c:'var(--red)',b:'var(--red)'},
+].map(b=>`<div class="stat-row" style="border-left:3px solid ${b.b}">
+  <span class="label">${b.l}</span><span class="val" style="color:${b.c}">${b.v}</span>
+</div>`).join('');
+
+// Рекомендации
+document.getElementById('recItems').innerHTML=[
+  {
+    cls:'actionable',
+    title:'Скорректировать множитель для «частых» пассажиров',
+    text:'Сейчас «дальние» получают в среднем 28 бонусов на 1 000 ₽, «частые» — 12. Чтобы выровнять отдачу, можно поднять множитель для частых со 100 до примерно 230 бонусов за перелёт. Это увеличит бюджет программы на ~25 000 бонусов (+23%), но сделает её справедливее.'
+  },
+  {
+    cls:'actionable',
+    title:'Начислять бонус за маршрут целиком, а не за отдельные сегменты',
+    text:'7 из 10 «дальних» летают один кольцевой маршрут с 4 пересадками. Если поощрять уникальные маршруты (от начальной до конечной точки), а не суммировать каждый сегмент, пассажиры с пересадками не будут автоматически иметь преимущество перед теми, кто летает прямыми рейсами.'
+  },
+  {
+    cls:'actionable',
+    title:'Предложить повышение класса за бонусные мили',
+    text:'217 из 269 перелётов ТОП-20 — в эконом-классе, при этом бизнес-класс в 2,3 раза дороже. Предложение «повысьте класс за 3 000 миль» может перевести часть лояльных пассажиров в более дорогой класс, заполнив пустующие кресла и повысив лояльность.'
+  },
+  {
+    cls:'warning',
+    title:'Масштабирование требует отдельной модели',
+    text:'Экстраполяция формул программы на 11,7 млн пассажиров даёт нереалистичные 2,6–4,8 млрд бонусов. Средний пассажир летает 2,2 раза против 8–22 у ТОП-20. Для расширения программы нужна отдельная модель с порогами входа и скорректированными множителями.'
+  },
+  {
+    cls:'info',
+    title:'Рассмотреть третью категорию — по расходам на перелёты',
+    text:'Wendy Wilson (358 750 ₽) и Robert Day (365 975 ₽) тратят больше всех в ТОП-20, но не лидируют ни по дистанции, ни по частоте. Категория «по расходам» дополнительно мотивирует покупать более дорогие билеты и не даёт потерять лояльность самых ценных по выручке клиентов.'
+  },
+].map(r=>`<div class="rec-item ${r.cls}">
+  <div class="rec-title">${r.title}</div>
+  <p>${r.text}</p>
+</div>`).join('');
+</script>
+</body>
+</html>
